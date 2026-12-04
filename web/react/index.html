@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinTech Dashboard — Scratch (React‑style)</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; background:#f5f5f5; color:#333; }
+    .panel { background:#fff; border:1px solid #ddd; border-radius:6px; padding:1rem; margin-bottom:1rem; }
+    .endpoint { word-break:break-all; background:#fafafa; padding:0.5rem; border-radius:4px; }
+    .form { margin-top:0.5rem; }
+    button { margin-right:0.5rem; }
+    .muted { color:#666; }
+  </style>
+</head>
+<body>
+
+<h1>FinTech API Gateway — Scratch UI (React‑style placeholder)</h1>
+
+<!-- =========================
+     KONG MOCK ENDPOINTS
+     ========================= -->
+<div class="panel">
+  <h2>Kong Mock Health</h2>
+  <button onclick="fetch('/mock/health')">Fetch</button>
+  <pre class="endpoint" id="healthResp"></pre>
+</div>
+
+<div class="panel">
+  <h2>Kong Mock Echo (POST)</h2>
+  <textarea id="echoBody" rows="2" cols="35">{"hello":"world"}</textarea><br>
+  <button onclick="fetch('/mock/echo', {method:'POST', headers:{'Content-Type':'application/json'}, body:document.getElementById('echoBody').value})">Echo</button>
+  <pre class="endpoint" id="echoResp"></pre>
+</div>
+
+<!-- =========================
+     ACCOUNTS SERVICE (via Kong)
+     ========================= -->
+<div class="panel">
+  <h2>Accounts Service</h2>
+  <button onclick="fetch('http://127.0.0.1:8000/accounts')">List accounts</button>
+  <pre class="endpoint" id="accountsResp"></pre>
+</div>
+
+<!-- =========================
+     PAYMENTS SERVICE (via Kong)
+     ========================= -->
+<div class="panel">
+  <h2>Payments Service</h2>
+  <button onclick="fetch('http://127.0.0.1:8000/payments')">Payments info</button>
+  <pre class="endpoint" id="paymentsResp"></pre>
+</div>
+
+<!-- =========================
+     CRYPTO MOCK (no real API keys)
+     ========================= -->
+<div class="panel">
+  <h2>Crypto Mock — Buy Coins</h2>
+  <div class="form">
+    <label>Coin: <input id="coin" type="text" value="BTC" style="width:120px"></label>
+    <label>Amount: <input id="amount" type="number" value="1" style="width:80px"></label>
+    <button onclick="mockBuy()">Buy</button>
+  </div>
+  <pre class="endpoint" id="cryptoBuyResp"></pre>
+</div>
+
+<div class="panel">
+  <h2>Crypto Mock — Sell Coins</h2>
+  <div class="form">
+    <label>Coin: <input id="coin2" type="text" value="ETH" style="width:120px"></label>
+    <label>Amount: <input id="amount2" type="number" value="1" style="width:80px"></label>
+    <button onclick="mockSell()">Sell</button>
+  </div>
+  <pre class="endpoint" id="cryptoSellResp"></pre>
+</div>
+
+<div class="panel">
+  <h2>Crypto Mock — Portfolio</h2>
+  <button onclick="mockPortfolio()">Show Portfolio</button>
+  <pre class="endpoint" id="cryptoPortfolioResp"></pre>
+</div>
+
+<!-- =========================
+     MOCK ORDER BOOK & PRICE TICKER
+     ========================= -->
+<div class="panel">
+  <h2>Mock Order Book</h2>
+  <div class="form">
+    <label>Coin: <input id="orderCoin" type="text" value="BTC" style="width:120px"></label>
+    <button onclick="mockOrderBook()">Load</button>
+  </div>
+  <pre class="endpoint" id="orderBookResp"></pre>
+</div>
+
+<div class="panel">
+  <h2>Mock Price Ticker</h2>
+  <div class="form">
+    <label>Coin: <input id="tickerCoin" type="text" value="ETH" style="width:120px"></label>
+    <button onclick="mockPriceTicker()">Load</button>
+  </div>
+  <pre class="endpoint" id="priceTickerResp"></pre>
+</div>
+
+<div class="panel">
+  <h2>Mock Transaction History</h2>
+  <div class="form">
+    <button onclick="mockTransactionHistory()">Load Last 10</button>
+  </div>
+  <pre class="endpoint" id="txHistoryResp"></pre>
+</div>
+
+<!-- =========================
+     KONG METRICS (Prometheus / status)
+     ========================= -->
+<div class="panel">
+  <h2>Kong Metrics</h2>
+  <button onclick="fetchKongMetrics()">Fetch</button>
+  <pre class="endpoint" id="kongMetricsResp" style="white-space:pre-wrap;">Click «Fetcher» to load Kong /status/metrics.</pre>
+</div>
+
+<!-- =========================
+     KONG RATE LIMIT / TOKEN BUCKET STATUS
+     ========================= -->
+<div class="panel">
+  <h2>Kong Rate‑Limit Status</h2>
+  <button onclick="fetchKongRateLimit()">Fetch</button>
+  <pre class="endpoint" id="rateLimitResp" style="white-space:pre-wrap;">Click «Fetcher» to load Kong rate‑limit plugin state.</pre>
+</div>
+
+<div class="panel">
+  <h2>Kong Token‑Bucket Status</h2>
+  <button onclick="fetchKongTokenBucket()">Fetch</button>
+  <pre class="endpoint" id="tokenBucketResp" style="white-space:pre-wrap;">Click «Fetcher» to load token‑bucket shared-dict snapshot.</pre>
+</div>
+
+<!-- =========================
+     N8N EXECUTIONS (requires monitoring profile)
+     ========================= -->
+<div class="panel">
+  <h2>N8N Executions (Router)</h2>
+  <button onclick="fetchN8nExecutions()">Fetch</button>
+  <pre class="endpoint" id="n8nExecResp" style="white-space:pre-wrap;">Click «Fetcher» to load n8n execution history (needs monitoring profile).</pre>
+</div>
+
+<div class="panel">
+  <h2>N8N Execution Detail</h2>
+  <button onclick="fetchN8nExecutionDetail()">Fetch Detail</button>
+  <pre class="endpoint" id="n8nDetailResp" style="white-space:pre-wrap;">Click «Fetcher» to load a specific execution detail.</pre>
+</div>
+
+<!-- =========================
+     DJANGO API (if running)
+     ========================= -->
+<div class="panel">
+  <h2>Django API (status)</h2>
+  <button onclick="fetch('http://127.0.0.1:8000/api/status')">Status</button>
+  <pre class="endpoint" id="djangoResp"></pre>
+</div>
+
+<script>
+/*
+  ----------------------------------------------------------------------
+  Helper: generic fetch that maps URL → output element id and populates it.
+  ---------------------------------------------------------------------- */
+async function fetch(url, opts={}) {
+  try {
+    const resp = await fetch(url, opts);
+    const data = await resp.json();
+    const id = url.includes('mock/health')  ? 'healthResp'
+          : url.includes('mock/echo')    ? 'echoResp'
+          : url.includes('/accounts')    ? 'accountsResp'
+          : url.includes('/payments')    ? 'paymentsResp'
+          : url.includes('crypto/buy')   ? 'cryptoBuyResp'
+          : url.includes('crypto/sell')  ? 'cryptoSellResp'
+          : url.includes('portfolio')    ? 'cryptoPortfolioResp'
+          : url.includes('/api/status')  ? 'djangoResp'
+          : url.includes('kong/metrics') ? 'kongMetricsResp'
+          : url.includes('rate/limit')   ? 'rateLimitResp'
+          : url.includes('token/bucket') ? 'tokenBucketResp'
+          : url.includes('order/book')   ? 'orderBookResp'
+          : url.includes('price/ticker') ? 'priceTickerResp'
+          : url.includes('tx/history')   ? 'txHistoryResp'
+          : url.includes('n8n/executions') ? 'n8nExecResp'
+          : url.includes('n8n/detail')   ? 'n8nDetailResp'
+          : '';
+    const out = document.getElementById(id);
+    if (out) out.textContent = JSON.stringify(data, null, 2);
+    else console.log('No output element for', url);
+  } catch(e) {
+    const id = url.includes('mock/health')  ? 'healthResp'
+          : url.includes('mock/echo')    ? 'echoResp'
+          : url.includes('/accounts')    ? 'accountsResp'
+          : url.includes('/payments')    ? 'paymentsResp'
+          : url.includes('crypto/buy')   ? 'cryptoBuyResp'
+          : url.includes('crypto/sell')  ? 'cryptoSellResp'
+          : url.includes('portfolio')    ? 'cryptoPortfolioResp'
+          : url.includes('/api/status')  ? 'djangoResp'
+          : url.includes('kong/metrics') ? 'kongMetricsResp'
+          : url.includes('rate/limit')   ? 'rateLimitResp'
+          : url.includes('token/bucket') ? 'tokenBucketResp'
+          : url.includes('order/book')   ? 'orderBookResp'
+          : url.includes('price/ticker') ? 'priceTickerResp'
+          : url.includes('tx/history')   ? 'txHistoryResp'
+          : url.includes('n8n/executions') ? 'n8nExecResp'
+          : url.includes('n8n/detail')   ? 'n8nDetailResp'
+          : '';
+    const out = document.getElementById(id);
+    if (out) out.textContent = 'Error: ' + e.message;
+    else console.log('Error', e.message);
+  }
+}
+
+// ------------------------------------------------------------------
+// Mock crypto helpers (no real API keys, just demo responses)
+// ------------------------------------------------------------------
+function mockBuy() {
+  const coin = document.getElementById('coin').value.trim() || 'BTC';
+  const amount = document.getElementById('amount').value || 1;
+  fetch(`http://127.0.0.1:8000/mock/echo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'buy', coin, amount })
+  }).then(r => r.json()).then(d => {
+    document.getElementById('cryptoBuyResp').textContent = JSON.stringify(d, null, 2);
+  });
+}
+
+function mockSell() {
+  const coin = document.getElementById('coin2').value.trim() || 'ETH';
+  const amount = document.getElementById('amount2').value || 1;
+  fetch(`http://127.0.0.1:8000/mock/echo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'sell', coin, amount })
+  }).then(r => r.json()).then(d => {
+    document.getElementById('cryptoSellResp').textContent = JSON.stringify(d, null, 2);
+  });
+}
+
+function mockPortfolio() {
+  const demo = {
+    user: 'fintech-free',
+    holdings: [
+      { coin: 'BTC', amount: 0.15, usdValue: 4200 },
+      { coin: 'ETH', amount: 3.2, usdValue: 7200 },
+      { coin: 'USDT', amount: 500, usdValue: 500 }
+    ],
+    totalUsdValue: 11900
+  };
+  document.getElementById('cryptoPortfolioResp').textContent = JSON.stringify(demo, null, 2);
+}
+
+// ------------------------------------------------------------------
+// Mock Order Book / Price Ticker / Transaction History (static demo data)
+// ------------------------------------------------------------------
+function mockOrderBook() {
+  const coin = document.getElementById('orderCoin').value.trim() || 'BTC';
+  // very simple static order‑book; you could replace with a real mock API later.
+  const demo = {
+    symbol: coin,
+    bids: [
+      [{ price: '23200', qty: '1.2' }, { price: '23199', qty: '0.8' }],
+      [{ price: '23198', qty: '2.5' }]
+    ],
+    asks: [
+      [{ price: '23201', qty: '1.5' }, { price: '23202', qty: '3.0' }],
+      [{ price: '23203', qty: '0.5' }]
+    ]
+  };
+  document.getElementById('orderBookResp').textContent = JSON.stringify(demo, null, 2);
+}
+
+function mockPriceTicker() {
+  const coin = document.getElementById('tickerCoin').value.trim() || 'ETH';
+  const demo = {
+    symbol: coin,
+    price: Math.random() * 4000 + 1800, // mock price between 1800-6000
+    changePercent: (Math.random() - 0.5) * 2, // ±1%
+    lastUpdated: new Date().toISOString()
+  };
+  document.getElementById('priceTickerResp').textContent = JSON.stringify(demo, null, 2);
+}
+
+function mockTransactionHistory() {
+  const demo = [
+    { id: 'tx1', from: 'fintech-free', to: 'user1', amount: 0.05, coin: 'BTC', status: 'completed', timestamp: '2026-12-03T10:12:00Z' },
+    { id: 'tx2', from: 'fintech-free', to: 'user2', amount: 1.2, coin: 'ETH', status: 'completed', timestamp: '2026-12-03T10:09:30Z' },
+    { id: 'tx3', from: 'user3', to: 'fintech-free', amount: 0.25, coin: 'BTC', status: 'pending', timestamp: '2026-12-03T10:05:15Z' },
+    { id: 'tx4', from: 'fintech-free', to: 'user4', amount: 500, coin: 'USDT', status: 'completed', timestamp: '2026-12-03T10:01:00Z' },
+    { id: 'tx5', from: 'user5', to: 'user6', amount: 0.75, coin: 'ETH', status: 'failed', timestamp: '2026-12-03T09:58:45Z' }
+  ];
+  document.getElementById('txHistoryResp').textContent = JSON.stringify(demo, null, 2);
+}
+
+// ------------------------------------------------------------------
+// Kong Metrics (raw text from /status/metrics)
+// ------------------------------------------------------------------
+function fetchKongMetrics() {
+  fetch('http://127.0.0.1:8000/status/metrics', {
+    method: 'GET',
+    headers: { 'Accept': 'text/plain' }
+  }).then(r => r.text()).then(text => {
+    document.getElementById('kongMetricsResp').textContent = text.substring(0, 2500) + (text.length > 2500 ? '… (truncated)' : '');
+  }).catch(e => {
+    document.getElementById('kongMetricsResp').textContent = 'Error: ' + e.message;
+  });
+}
+
+// ------------------------------------------------------------------
+// Kong Rate‑Limit plugin status (admin API)
+// ------------------------------------------------------------------
+function fetchKongRateLimit() {
+  // Kong admin API exposed on 127.0.0.1:8001; rate‑limit plugin stores config under /plugins/rate-limiting
+  fetch('http://127.0.0.1:8001/plugins/rate-limiting', {
+    method: 'GET'
+  }).then(r => r.json()).then(data => {
+    // data may contain config per consumer; we just display it pretty‑printed
+    document.getElementById('rateLimitResp').textContent = JSON.stringify(data, null, 2);
+  }).catch(e => {
+    document.getElementById('rateLimitResp').textContent = 'Error fetching rate‑limit config: ' + e.message;
+  });
+}
+
+// ------------------------------------------------------------------
+// Kong Token‑Bucket plugin status (shared dict via Lua)
+// ------------------------------------------------------------------
+function fetchKongTokenBucket() {
+  // The custom token‑bucket plugin exposes its dict size via Kong's debugging endpoint; we try a best‑effort call.
+  fetch('http://127.0.0.1:8001/plugins/token-bucket', {
+    method: 'GET'
+  }).then(r => r.text()).then(text => {
+    document.getElementById('tokenBucketResp').textContent = text.substring(0, 2000) + (text.length > 2000 ? '… (truncated)' : '');
+  }).catch(e => {
+    document.getElementById('tokenBucketResp').textContent = 'Error fetching token‑bucket state: ' + e.message;
+  });
+}
+
+// ------------------------------------------------------------------
+// n8n execution helpers (basic auth demo owner)
+// ------------------------------------------------------------------
+function fetchN8nExecutions() {
+  const auth = btoa('demo@fintech.local:FinTechDemo123');
+  fetch('http://localhost:5678/workflow/OOKBkITB4r3QdyiF/executions', {
+    method: 'GET',
+    headers: {
+      'Accept': 'application/json',
+      'Authorization': 'Basic ' + auth
+    }
+  }).then(r => r.json()).then(data => {
+    const executions = data.executions || data;
+    let html = '';
+    if (Array.isArray(executions) && executions.length > 0) {
+      html = '<strong>Last ' + executions.length + ' executions:</strong><ul>';
+      executions.slice(0,5).forEach(ex => {
+        const id = ex.id || '?';
+        const status = ex.status || '?';
+        const trigger = ex.trigger ?? '?';
+        html += '<li>#' + id + ' — ' + status + ' (trigger: ' + trigger + ')</li>';
+      });
+      if (executions.length > 5) html += '<li>… and ' + (executions.length - 5) + ' more</li>';
+      html += '</ul>';
+    } else {
+      html = 'No execution data found.';
+    }
+    document.getElementById('n8nExecResp').innerHTML = html;
+  }).catch(e => {
+    document.getElementById('n8nExecResp').textContent = 'Error: ' + e.message;
+  });
+}
+
+function fetchN8nExecutionDetail() {
+  // Fetch the most recent execution detail; n8n API: GET /api/v1/executions/{id}
+  // First get the last ID from the list fetch; for simplicity we just call a known recent ID if available.
+  // Here we attempt a generic call to the last execution ID we saw earlier (example only).
+  fetch('http://localhost:5678/workflow/OOKBkITB4r3QdyiF/executions/43', {
+    method: 'GET',
+    headers: {
+      'Accept': 'application/json',
+      'Authorization': 'Basic ' + btoa('demo@fintech.local:FinTechDemo123')
+    }
+  }).then(r => r.json()).then(detail => {
+    document.getElementById('n8nDetailResp').textContent = JSON.stringify(detail, null, 2);
+  }).catch(e => {
+    document.getElementById('n8nDetailResp').textContent = 'Error fetching execution detail: ' + e.message;
+  });
+}
+
+// ------------------------------------------------------------------
+// Initial load: show a quick Kong metrics snapshot on page load (optional)
+// ------------------------------------------------------------------
+window.onload = () => { fetchKongMetrics(); };
+</script>
+
+</body>
+</html>

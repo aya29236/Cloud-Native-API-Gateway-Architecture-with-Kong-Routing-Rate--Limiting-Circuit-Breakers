@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinTech — Market Data</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; background:#f5f5f5; color:#333; }
+    .panel { background:#fff; border:1px solid #ddd; border-radius:6px; padding:1rem; margin-bottom:1rem; }
+    .endpoint { word-break:break-all; background:#fafafa; padding:0.5rem; border-radius:4px; }
+    button { margin-right:0.5rem; }
+  </style>
+</head>
+<body>
+
+<h1>FinTech Market Data</h1>
+
+<div class="panel">
+  <h2>Order Book</h2>
+  <div class="form">
+    <label>Coin: <input id="bookCoin" type="text" value="BTC" style="width:120px"></label>
+    <button onclick="loadOrderBook()">Load</button>
+  </div>
+  <pre class="endpoint" id="orderBook"></pre>
+</div>
+
+<div class="panel">
+  <h2>Price Ticker</h2>
+  <div class="form">
+    <label>Coin: <input id="tickerCoin" type="text" value="ETH" style="width:120px"></label>
+    <button onclick="loadTicker()">Load</button>
+  </div>
+  <pre class="endpoint" id="priceTicker"></pre>
+</div>
+
+<div class="panel">
+  <h2>Recent Transactions</h2>
+  <button onclick="loadTransactions()">Load Last 10</button>
+  <pre class="endpoint" id="transactions"></pre>
+</script>
+
+<script>
+async function fetch(url, opts={}) {
+  try {
+    const resp = await fetch(url, opts);
+    const data = await resp.json();
+    // redirect to appropriate element id based on button
+    if (url.includes('order/book')) document.getElementById('orderBook').textContent = JSON.stringify(data, null, 2);
+    if (url.includes('price/ticker')) document.getElementById('priceTicker').textContent = JSON.stringify(data, null, 2);
+    if (url.includes('tx/history')) document.getElementById('transactions').textContent = JSON.stringify(data, null, 2);
+  } catch(e) {
+    if (url.includes('order/book')) document.getElementById('orderBook').textContent = 'Error: ' + e.message;
+    if (url.includes('price/ticker')) document.getElementById('priceTicker').textContent = 'Error: ' + e.message;
+    if (url.includes('tx/history')) document.getElementById('transactions').textContent = 'Error: ' + e.message;
+  }
+}
+
+function loadOrderBook() {
+  const coin = document.getElementById('bookCoin').value.trim() || 'BTC';
+  fetch(`http://127.0.0.1:8000/mock/echo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'order_book', coin })
+  }).then(r => r.json()).then(d => {
+    document.getElementById('orderBook').textContent = JSON.stringify(d, null, 2);
+  });
+}
+
+function loadTicker() {
+  const coin = document.getElementById('tickerCoin').value.trim() || 'ETH';
+  fetch(`http://127.0.0.1:8000/mock/echo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'price_ticker', coin })
+  }).then(r => r.json()).then(d => {
+    document.getElementById('priceTicker').textContent = JSON.stringify(d, null, 2);
+  });
+}
+
+function loadTransactions() {
+  fetch(`http://127.0.0.1:8000/mock/echo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'tx_history' })
+  }).then(r => r.json()).then(d => {
+    document.getElementById('transactions').textContent = JSON.stringify(d, null, 2);
+  });
+}
+</script>
+
+</body>
+</html>
