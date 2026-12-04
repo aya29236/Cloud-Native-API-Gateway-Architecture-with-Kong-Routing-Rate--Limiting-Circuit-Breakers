@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinTech — Admin</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; background:#f5f5f5; color:#333; }
+    .panel { background:#fff; border:1px solid #ddd; border-radius:6px; padding:1rem; margin-bottom:1rem; }
+    .endpoint { word-break:break-all; background:#fafafa; padding:0.5rem; border-radius:4px; }
+    button { margin-right:0.5rem; }
+  </style>
+</head>
+<body>
+
+<h1>FinTech Admin Panel</h1>
+
+<div class="panel">
+  <h2>Kong Metrics (raw)</h2>
+  <button onclick="fetchKongMetrics()">Fetch</button>
+  <pre class="endpoint" id="kongMetrics"></pre>
+</div>
+
+<div class="panel">
+  <h2>Rate‑Limit Plugin Config</h2>
+  <button onclick="fetchRateLimit()">Fetch</button>
+  <pre class="endpoint" id="rateLimit"></pre>
+</div>
+
+<div class="panel">
+  <h2>Token‑Bucket Plugin Status</h2>
+  <button onclick="fetchTokenBucket()">Fetch</button>
+  <pre class="endpoint" id="tokenBucket"></pre>
+</div>
+
+<script>
+async function fetch(url, opts={}) {
+  try {
+    const resp = await fetch(url, opts);
+    const data = await resp.json();
+    // simple dispatch based on URL substrings
+    if (url.includes('kong/metrics')) document.getElementById('kongMetrics').textContent = JSON.stringify(data, null, 2).substring(0, 2000) + (JSON.stringify(data, null, 2).length > 2000 ? '… (truncated)' : '');
+    if (url.includes('rate/limit')) document.getElementById('rateLimit').textContent = JSON.stringify(data, null, 2);
+    if (url.includes('token/bucket')) document.getElementById('tokenBucket').textContent = JSON.stringify(data, null, 2);
+  } catch(e) {
+    if (url.includes('kong/metrics')) document.getElementById('kongMetrics').textContent = 'Error: ' + e.message;
+    if (url.includes('rate/limit')) document.getElementById('rateLimit').textContent = 'Error: ' + e.message;
+    if (url.includes('token/bucket')) document.getElementById('tokenBucket').textContent = 'Error: ' + e.message;
+  }
+}
+
+function fetchKongMetrics() {
+  fetch('http://127.0.0.1:8000/status/metrics', {
+    method: 'GET',
+    headers: { 'Accept': 'text/plain' }
+  }).then(r => r.text()).then(text => {
+    // store raw text in a variable and display truncated
+    const pre = document.getElementById('kongMetrics');
+    pre.textContent = text.substring(0, 2500) + (text.length > 2500 ? '… (truncated)' : '');
+  });
+}
+
+function fetchRateLimit() {
+  fetch('http://127.0.0.1:8001/plugins/rate-limiting', {
+    method: 'GET'
+  }).then(r => r.json()).then(data => {
+    document.getElementById('rateLimit').textContent = JSON.stringify(data, null, 2);
+  });
+}
+
+function fetchTokenBucket() {
+  fetch('http://127.0.0.1:8001/plugins/token-bucket', {
+    method: 'GET'
+  }).then(r => r.text()).then(text => {
+    document.getElementById('tokenBucket').textContent = text.substring(0, 2000) + (text.length > 2000 ? '… (truncated)' : '');
+  });
+}
+</script>
+
+</body>
+</html>
